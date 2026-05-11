@@ -63,7 +63,7 @@ async function handleLabelManagerEvent(event, data) {
   await channel.send({ embeds: [embed] });
 }
 
-client.once('ready', () => {
+client.once('clientReady', () => {
   console.log(`🐆 Webhook bridge ready. Bot: ${client.user.tag}`);
   app.listen(3001, () => console.log('🌐 Webhook server listening on :3001'));
 });

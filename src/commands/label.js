@@ -1,12 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
-
-const LABEL_KNOWLEDGE = {
-  history: `**Bunte Panther** is an independent Berlin-based record label focused on **House & Techno**. Founded with a passion for underground electronic music, it manages artists, releases, bookings, and A&R from a single platform — LabelManager OS.`,
-  genres: ['Deep House', 'Techno', 'Acid House', 'Minimal Techno', 'Dub Techno', 'Electro'],
-  website: 'https://buntepanther.doerd.de',
-  demos: 'Submit demos via the website or ask a team member. All demos are reviewed through LabelManager OS A&R pipeline.',
-  contact: 'For bookings, press, and A&R inquiries: visit buntepanther.doerd.de',
-};
+const { SlashCommandBuilder } = require('discord.js');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -19,27 +11,14 @@ module.exports = {
 
   async execute(interaction) {
     const sub = interaction.options.getSubcommand();
-    const e   = new EmbedBuilder().setColor(0xE040FB).setFooter({ text: 'Bunte Panther Records' }).setTimestamp();
 
-    if (sub === 'about') {
-      e.setTitle('🐆 About Bunte Panther')
-        .setDescription(LABEL_KNOWLEDGE.history)
-        .addFields({ name: '🌐 Website', value: LABEL_KNOWLEDGE.website });
-    }
-    if (sub === 'demos') {
-      e.setTitle('🎛️ Demo Submissions')
-        .setDescription(LABEL_KNOWLEDGE.demos)
-        .addFields({ name: '📩 Submit here', value: `[buntepanther.doerd.de](${LABEL_KNOWLEDGE.website})` });
-    }
-    if (sub === 'contact') {
-      e.setTitle('📬 Contact').setDescription(LABEL_KNOWLEDGE.contact)
-        .addFields({ name: '🌐 Website', value: `[buntepanther.doerd.de](${LABEL_KNOWLEDGE.website})` });
-    }
-    if (sub === 'genres') {
-      e.setTitle('🎵 Our Genres')
-        .setDescription(LABEL_KNOWLEDGE.genres.map(g => `• ${g}`).join('\n'));
-    }
+    const responses = {
+      about:   '🐆 **Bunte Panther** is an independent Berlin-based record label focused on underground House & Techno.\n\nManaging artists, releases, bookings and A&R via LabelManager OS.\n\n🌐 https://buntepanther.doerd.de',
+      demos:   '🎛️ **Demo Submissions**\n\nSubmit your demos via the website. All demos go through the LabelManager OS A&R pipeline.\n\n📩 https://buntepanther.doerd.de',
+      contact: '📬 **Contact Bunte Panther**\n\nFor bookings, press and A&R inquiries visit:\n🌐 https://buntepanther.doerd.de',
+      genres:  '🎵 **Bunte Panther Genres**\n\n• Deep House\n• Techno\n• Acid House\n• Minimal Techno\n• Dub Techno\n• Electro',
+    };
 
-    return interaction.reply({ embeds: [e] });
+    return interaction.reply({ content: responses[sub] || 'Unknown subcommand.' });
   }
 };

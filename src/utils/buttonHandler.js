@@ -8,8 +8,8 @@ async function handleButton(interaction, client) {
   if (action === 'release_detail') {
     const id = parts[1];
     const r  = getReleases().find(r => r.id === id);
-    if (!r) return interaction.reply({ content: 'Release not found.', ephemeral: true });
-    return interaction.reply({ embeds: [releaseEmbed(r)], ephemeral: true });
+    if (!r) return interaction.reply({ content: 'Release not found.', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ embeds: [releaseEmbed(r)], flags: MessageFlags.Ephemeral });
   }
 
   if (action === 'quiz') {

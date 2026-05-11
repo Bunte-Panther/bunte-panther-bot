@@ -1,5 +1,8 @@
 require('dotenv').config();
-const { Client, Collection, GatewayIntentBits, Partials, ActivityType } = require('discord.js');
+const {
+  Client, Collection, GatewayIntentBits, Partials,
+  ActivityType, MessageFlags
+} = require('discord.js');
 const fs   = require('fs');
 const path = require('path');
 const cron = require('node-cron');
@@ -18,60 +21,104 @@ const client = new Client({
 
 client.commands = new Collection();
 
-// Load all command files
+// Load commands
 const commandsPath = path.join(__dirname, 'commands');
 const commandFiles = fs.readdirSync(commandsPath).filter(f => f.endsWith('.js'));
 for (const file of commandFiles) {
-  const cmd = require(path.join(commandsPath, file));
-  if (cmd.data && cmd.execute) client.commands.set(cmd.data.name, cmd);
+  try {
+    const cmd = require(path.join(commandsPath, file));
+    if (cmd.data && cmd.execute) {
+      client.commands.set(cmd.data.name, cmd);
+    } else {
+      console.warn(`⚠️  Skipping ${file} — missing data or execute`);
+    }
+  } catch (e) {
+    console.error(`❌ Failed to load command ${file}:`, e);
+  }
 }
+console.log(`✅ Loaded commands: ${[...client.commands.keys()].join(', ')}`);
 
-// Load event handlers
+// Load handlers
 const handlersPath = path.join(__dirname, 'handlers');
 const handlerFiles = fs.readdirSync(handlersPath).filter(f => f.endsWith('.js'));
 for (const file of handlerFiles) {
-  require(path.join(handlersPath, file))(client);
+  try {
+    require(path.join(handlersPath, file))(client);
+  } catch (e) {
+    console.error(`❌ Failed to load handler ${file}:`, e);
+  }
 }
 
-// ─── Slash command interaction routing ────────────────────────────────────────
+// Slash command interactions
 client.on('interactionCreate', async interaction => {
   if (interaction.isChatInputCommand()) {
+    console.log(`⚡ Command received: /${interaction.commandName}`);
+
     const cmd = client.commands.get(interaction.commandName);
-    if (!cmd) return;
+    if (!cmd) {
+      console.warn(`⚠️  No handler found for /${interaction.commandName}`);
+      return interaction.reply({ content: '❌ Unknown command.', flags: MessageFlags.Ephemeral });
+    }
+
     try {
       await cmd.execute(interaction, client);
     } catch (err) {
-      console.error(`Command error [${interaction.commandName}]:`, err);
-      const msg = { content: '⚠️ Something went wrong. Please try again.', ephemeral: true };
-      if (interaction.replied || interaction.deferred) {
-        await interaction.followUp(msg);
-      } else {
-        await interaction.reply(msg);
+      console.error(`❌ Error in /${interaction.commandName}:`, err);
+      const errMsg = { content: `⚠️ Error: ${err.message}`, flags: MessageFlags.Ephemeral };
+      try {
+        if (interaction.replied || interaction.deferred) {
+          await interaction.followUp(errMsg);
+        } else {
+          await interaction.reply(errMsg);
+        }
+      } catch (e2) {
+        console.error('❌ Failed to send error reply:', e2);
       }
     }
+    return;
   }
+
   if (interaction.isAutocomplete()) {
     const cmd = client.commands.get(interaction.commandName);
-    if (cmd && cmd.autocomplete) await cmd.autocomplete(interaction);
+    if (cmd?.autocomplete) {
+      try { await cmd.autocomplete(interaction); }
+      catch (e) { console.error(`❌ Autocomplete error [${interaction.commandName}]:`, e); }
+    }
+    return;
   }
+
   if (interaction.isButton()) {
-    const { handleButton } = require('./utils/buttonHandler');
-    await handleButton(interaction, client);
+    try {
+      const { handleButton } = require('./utils/buttonHandler');
+      await handleButton(interaction, client);
+    } catch (e) {
+      console.error('❌ Button handler error:', e);
+    }
+    return;
   }
+
   if (interaction.isStringSelectMenu()) {
-    const { handleSelect } = require('./utils/selectHandler');
-    await handleSelect(interaction, client);
+    try {
+      const { handleSelect } = require('./utils/selectHandler');
+      await handleSelect(interaction, client);
+    } catch (e) {
+      console.error('❌ Select handler error:', e);
+    }
+    return;
   }
 });
 
-// ─── Cron: daily digest at 10:00 CET ─────────────────────────────────────────
+// Daily digest cron at 10:00 CET
 cron.schedule('0 9 * * *', async () => {
-  const { sendDailyDigest } = require('./utils/digest');
-  await sendDailyDigest(client);
+  try {
+    const { sendDailyDigest } = require('./utils/digest');
+    await sendDailyDigest(client);
+  } catch (e) {
+    console.error('❌ Digest cron error:', e);
+  }
 });
 
-// ─── Ready ────────────────────────────────────────────────────────────────────
-client.once('ready', () => {
+client.once('clientReady', () => {
   console.log(`🐆 Bunte Panther Bot ready as ${client.user.tag}`);
   client.user.setActivity('🎵 Bunte Panther', { type: ActivityType.Listening });
 });

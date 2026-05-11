@@ -1,90 +1,29 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
 
-const KNOWLEDGE = {
+const KB = {
   ar: {
     title: '🎛️ A&R — Artist & Repertoire',
-    body: `**A&R (Artist & Repertoire)** is the division of a record label responsible for **talent scouting and overseeing artistic development** of recording artists and songwriters.
-
-**Key A&R responsibilities:**
-• Discover and sign new artists/demos
-• Guide artist development and sound direction
-• Oversee recording sessions and production budgets
-• Bridge between artist and label management
-• Manage demo pipelines and decisions
-
-**A&R pipeline stages:** Submitted → Reviewed → Shortlisted → Signed / Declined`
+    body: 'A&R (Artist & Repertoire) is the division responsible for talent scouting and artistic development.\n\n**Responsibilities:** Discover & sign artists, guide sound direction, oversee recording budgets, manage demo pipeline.\n\n**Pipeline:** Submitted → Reviewed → Shortlisted → Signed / Declined',
   },
   distribution: {
     title: '📦 Distribution',
-    body: `**Music distribution** gets your music onto stores and streaming platforms.
-
-**Types:**
-• **Physical** — vinyl, CD pressing and delivery to shops (e.g. Kompakt, Neuton, Word & Sound)
-• **Digital** — DSP delivery (Beatport, Spotify, Apple Music, Bandcamp) via aggregators
-
-**Popular digital distributors:**
-• DistroKid, TuneCore, CD Baby (indie-friendly)
-• AWAL, Amuse, Stem (label services)
-• iMusician (EU-based, good for Berlin labels)
-
-**Key concepts:** UPC (album barcode), ISRC (track ID), metadata quality, delivery window (typically 2-4 weeks before release date).`
+    body: 'Music distribution gets your music onto stores and streaming platforms.\n\n**Digital aggregators:** DistroKid, TuneCore, CD Baby, AWAL, iMusician (EU)\n**Physical:** Vinyl/CD via Kompakt, Neuton, Word & Sound\n\n**Key concepts:** UPC (release barcode), ISRC (track ID), delivery window 2–4 weeks before release.',
   },
   techno_history: {
     title: '🏭 Techno History',
-    body: `**Techno** originated in **Detroit, USA** in the early-to-mid 1980s.
-
-**Key pioneers:** Juan Atkins, Derrick May, Kevin Saunderson ("The Belleville Three"), Eddie Fowlkes, Blake Baxter.
-
-**Berlin Techno** emerged post-Wall (1989+). Venues like Tresor (1991), Berghain (2004), and Womb shaped its identity.
-
-**Key Berlin artists/labels:** Berghain/Ostgut Ton, Basic Channel / Chain Reaction (dub techno), Tresor Records, Underground Resistance, Plastikman (Richie Hawtin).
-
-**Sub-genres:** Detroit Techno, Industrial Techno, Dub Techno, Minimal Techno, Hard Techno, Dark Techno, EBM-influenced.`
+    body: 'Techno originated in Detroit, USA in the early 1980s.\n\n**Founders:** Juan Atkins, Derrick May, Kevin Saunderson (The Belleville Three)\n**Berlin scene:** Post-Wall 1989+, Tresor (1991), Berghain (2004)\n**Labels:** Ostgut Ton, Tresor Records, Basic Channel, Underground Resistance\n**Sub-genres:** Detroit Techno, Dub Techno, Minimal, Industrial, Hard Techno',
   },
   house_history: {
     title: '🏠 House History',
-    body: `**House music** was born in **Chicago** circa 1983-1984 at The Warehouse and Music Box clubs.
-
-**Founders:** Frankie Knuckles, Larry Heard (Mr. Fingers), Jesse Saunders, Ron Hardy, Larry Levan (NYC/Paradise Garage).
-
-**Key labels:** Trax Records, DJ International Records (Chicago), Def Mix Productions, Strictly Rhythm (NYC).
-
-**Sub-genres:** Deep House, Acid House (TB-303 driven), Chicago House, UK Garage, Tech House, Afro House, Lo-Fi House, Organic House.
-
-**Acid House** came from Larry Heard and DJ Pierre using the **Roland TB-303** in ways it wasn't designed for.`
+    body: 'House music was born in Chicago circa 1983–84 at The Warehouse and Music Box clubs.\n\n**Founders:** Frankie Knuckles, Larry Heard, Ron Hardy, Larry Levan\n**Labels:** Trax Records, DJ International, Strictly Rhythm\n**Sub-genres:** Deep House, Acid House, Chicago House, Tech House, Afro House\n\nAcid House came from the Roland TB-303 used in unintended ways.',
   },
   vinyl: {
     title: '💿 Vinyl & Pressing',
-    body: `**Vinyl pressing** for electronic music:
-
-**Standard formats:** 12" (33⅓ RPM, ~20min/side), 7" (45 RPM, ~5min/side)
-
-**Why 12" for club music:** Louder cutting level, ideal for DJ use.
-
-**Mastering for vinyl:** Requires specific EQ (RIAA curve), cut engineer, no extreme low-frequency stereo content.
-
-**Pressing plants (EU):** GZ Vinyl (CZ), Record Industry (NL), Pallas Group (DE), Deepgrooves (NL), Optimal (DE).
-
-**Lead times:** Typically 12-20 weeks due to high demand. Book early!
-
-**Cut options:** Standard, half-speed mastered (audiophile), 45 RPM 12" (louder, shorter runtime).`
+    body: 'Standard formats: 12" (33⅓ RPM) and 7" (45 RPM)\n\n**Pressing plants (EU):** Pallas Group (DE), GZ Vinyl (CZ), Record Industry (NL), Optimal (DE)\n**Lead times:** 12–20 weeks — book early!\n**Mastering tip:** RIAA curve, no extreme stereo bass, use a specialist cut engineer.',
   },
   isrc: {
     title: '🔢 ISRC & Metadata',
-    body: `**ISRC (International Standard Recording Code)** uniquely identifies a sound recording.
-
-**Format:** CC-XXX-YY-NNNNN (country, registrant, year, designation)
-
-**UPC/EAN:** Barcode for the release as a whole (album/EP/single).
-
-**Essential metadata for releases:**
-• Artist name (exactly as registered)
-• Track titles, duration, BPM, key
-• Composer, lyricist, publisher (for PRO registration)
-• ISRC per track, UPC for release
-• Genre, sub-genre, release date, label name
-
-**PROs in Germany:** GEMA (composers/publishers), GVL (performers/labels).`
+    body: 'ISRC = International Standard Recording Code. Unique ID per track.\nFormat: CC-XXX-YY-NNNNN\n\nUPC/EAN = barcode for the full release.\n\n**Essential metadata:** Artist, title, BPM, key, composer, ISRC, UPC, genre, release date, label name.\n\n**German PROs:** GEMA (composers/publishers), GVL (performers/labels)',
   },
 };
 
@@ -101,16 +40,8 @@ module.exports = {
 
   async execute(interaction) {
     const sub  = interaction.options.getSubcommand();
-    const info = KNOWLEDGE[sub];
-    if (!info) return interaction.reply({ content: 'Topic not found.', ephemeral: true });
-
-    const embed = new EmbedBuilder()
-      .setColor(0xE040FB)
-      .setTitle(info.title)
-      .setDescription(info.body)
-      .setFooter({ text: 'Bunte Panther Knowledge Base' })
-      .setTimestamp();
-
-    return interaction.reply({ embeds: [embed] });
+    const info = KB[sub];
+    if (!info) return interaction.reply({ content: 'Topic not found.' });
+    return interaction.reply({ content: `**${info.title}**\n\n${info.body}` });
   }
 };

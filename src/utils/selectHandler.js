@@ -7,8 +7,8 @@ async function handleSelect(interaction, client) {
     const id = interaction.values[0];
     const artists = getArtists();
     const a = artists.find(a => a.id === id);
-    if (!a) return interaction.reply({ content: 'Artist not found.', ephemeral: true });
-    return interaction.reply({ embeds: [artistEmbed(a)], ephemeral: true });
+    if (!a) return interaction.reply({ content: 'Artist not found.', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ embeds: [artistEmbed(a)], flags: MessageFlags.Ephemeral });
   }
 }
 

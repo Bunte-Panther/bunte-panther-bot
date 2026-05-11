@@ -8,6 +8,10 @@
     "start_pm2": "pm2 start src/index.js --name bunte-panther-bot",
     "save_pm2": "pm2 save",
     "startup_pm2": "pm2 startup",
+    "monitor_pm2": "pm2 monitor",
+    "kill_pm2": "pm2 kill",
+    "stop_pm2": "pm2 stop --name bunte-panther-bot",
+    "resurect_pm2": "pm2 resurect",
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "deploy": "node src/deploy-commands.js"
@@ -16,7 +20,8 @@
     "discord.js": "^14.16.3",
     "dotenv": "^16.4.7",
     "node-cron": "^3.0.3",
-    "node-fetch": "^3.3.2"
+    "node-fetch": "^3.3.2",
+    "pm2": "^7.0.1"
   },
   "engines": { "node": ">=18.0.0" },
   "license": "MIT"

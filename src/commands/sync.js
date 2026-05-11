@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { loadTracks, getMeta } = require('../utils/tracks');
 
 module.exports = {
@@ -8,19 +8,15 @@ module.exports = {
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 
   async execute(interaction) {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply();
     try {
-      const data = loadTracks(); // forces cache refresh
+      const data = loadTracks();
       const meta = getMeta();
-      const embed = new EmbedBuilder()
-        .setColor(0x00E676)
-        .setTitle('✅ Sync Complete')
-        .setDescription(`Loaded **${data.releases.length}** releases, **${data.artists.length}** artists, **${data.upcoming_events.length}** events.`)
-        .addFields({ name: '🕒 Data timestamp', value: meta.updated || 'unknown' })
-        .setTimestamp();
-      await interaction.editReply({ embeds: [embed] });
+      return interaction.editReply(
+        `✅ **Sync complete!**\n📀 ${data.releases.length} releases | 🎤 ${data.artists.length} artists | 📅 ${data.upcoming_events.length} events\n🕒 Updated: ${meta.updated || 'unknown'}`
+      );
     } catch (e) {
-      await interaction.editReply({ content: `❌ Sync failed: ${e.message}` });
+      return interaction.editReply(`❌ Sync failed: ${e.message}`);
     }
   }
 };

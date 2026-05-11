@@ -5,31 +5,39 @@ const tracksPath = process.env.LABELMANAGER_JSON_PATH
   ? path.resolve(process.env.LABELMANAGER_JSON_PATH)
   : path.join(__dirname, '../../tracks.json');
 
-let cache = null;
+const EMPTY = { label: 'Bunte Panther', updated: '—', releases: [], artists: [], upcoming_events: [] };
+
+let cache    = null;
 let lastMtime = 0;
 
 function loadTracks() {
   try {
+    if (!fs.existsSync(tracksPath)) {
+      console.warn(`⚠️  tracks.json not found at: ${tracksPath}`);
+      return cache || EMPTY;
+    }
     const stat = fs.statSync(tracksPath);
     if (stat.mtimeMs !== lastMtime) {
-      cache = JSON.parse(fs.readFileSync(tracksPath, 'utf8'));
+      const raw = fs.readFileSync(tracksPath, 'utf8');
+      cache    = JSON.parse(raw);
       lastMtime = stat.mtimeMs;
+      console.log(`🔄 tracks.json loaded (${cache.releases?.length || 0} releases)`);
     }
   } catch (e) {
-    console.error('Failed to load tracks.json:', e.message);
-    cache = cache || { releases: [], artists: [], upcoming_events: [] };
+    console.error('❌ Failed to load tracks.json:', e.message);
+    cache = cache || EMPTY;
   }
   return cache;
 }
 
-function getReleases(status = null) {
+function getReleases(status) {
   const data = loadTracks();
-  if (!status) return data.releases;
-  return data.releases.filter(r => r.status === status);
+  const list = data.releases || [];
+  return status ? list.filter(r => r.status === status) : list;
 }
 
-function getArtists() { return loadTracks().artists; }
-function getEvents()  { return loadTracks().upcoming_events; }
-function getMeta()    { const d = loadTracks(); return { label: d.label, updated: d.updated }; }
+function getArtists()  { return loadTracks().artists         || []; }
+function getEvents()   { return loadTracks().upcoming_events || []; }
+function getMeta()     { const d = loadTracks(); return { label: d.label, updated: d.updated }; }
 
 module.exports = { loadTracks, getReleases, getArtists, getEvents, getMeta };

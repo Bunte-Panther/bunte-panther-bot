@@ -1,6 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { getArtists, getReleases } = require('../utils/tracks');
-const { artistEmbed, infoEmbed, errorEmbed } = require('../utils/embeds');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -18,28 +17,35 @@ module.exports = {
 
     if (sub === 'list') {
       const artists = getArtists();
-      const desc = artists.map(a =>
-        `🎤 **${a.name}** — ${a.genres.join(', ')} — ${a.location}`
-      ).join('\n');
-      return interaction.reply({ embeds: [infoEmbed('🐆 Bunte Panther Roster', desc || 'No artists yet.')] });
+      if (!artists.length) return interaction.reply({ content: '🎤 No artists on roster yet.' });
+      const lines = artists.map(a => `🎤 **${a.name}** — ${a.genres.join(', ')} — ${a.location}`);
+      return interaction.reply({ content: `🎤 **Bunte Panther Roster**\n\n${lines.join('\n')}` });
     }
 
     if (sub === 'info') {
       const name = interaction.options.getString('name').toLowerCase();
       const a    = getArtists().find(a => a.name.toLowerCase() === name);
-      if (!a) return interaction.reply({ embeds: [errorEmbed(`Artist "${name}" not found.`)], ephemeral: true });
+      if (!a) return interaction.reply({ content: `❌ Artist "${name}" not found.` });
 
       const releases = getReleases().filter(r =>
-        r.artist.toLowerCase() === a.name.toLowerCase() || (r.feat && r.feat.toLowerCase() === a.name.toLowerCase())
+        r.artist.toLowerCase() === a.name.toLowerCase() ||
+        (r.feat && r.feat.toLowerCase() === a.name.toLowerCase())
       );
-      const embed = artistEmbed(a);
+
+      const lines = [
+        `🎤 **${a.name}**`,
+        `📍 ${a.location} | 🎶 ${a.genres.join(', ')}`,
+        a.bio ? `\n${a.bio}` : null,
+        a.soundcloud ? `[SoundCloud](${a.soundcloud})` : null,
+        a.instagram  ? `[Instagram](${a.instagram})`  : null,
+      ].filter(Boolean);
+
       if (releases.length) {
-        embed.addFields({
-          name: `📀 Releases (${releases.length})`,
-          value: releases.map(r => `• ${r.title} \`${r.catalog_nr || r.id}\` — ${r.release_date}`).join('\n')
-        });
+        lines.push(`\n📀 **Releases:**`);
+        releases.forEach(r => lines.push(`• ${r.title} \`${r.catalog_nr || r.id}\` — ${r.release_date}`));
       }
-      return interaction.reply({ embeds: [embed] });
+
+      return interaction.reply({ content: lines.join('\n') });
     }
   },
 
