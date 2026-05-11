@@ -1,0 +1,11 @@
+.env
+node_modules/
+*.log
+cache/
+*.sqlite
+.DS_Store
+*/.DS_Store
+*/*/.DS_Store
+*/*/*/.DS_Store
+*/*/*/*/.DS_Store
+*/*/*/*/*/.DS_Store

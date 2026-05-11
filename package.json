@@ -1,0 +1,23 @@
+{
+  "name": "bunte-panther-bot",
+  "version": "1.0.0",
+  "description": "Official Discord bot for Bunte Panther record label",
+  "main": "src/index.js",
+  "scripts": {
+    "install_pm2": "npm install pm2",
+    "start_pm2": "pm2 start src/index.js --name bunte-panther-bot",
+    "save_pm2": "pm2 save",
+    "startup_pm2": "pm2 startup",
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "deploy": "node src/deploy-commands.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.7",
+    "node-cron": "^3.0.3",
+    "node-fetch": "^3.3.2"
+  },
+  "engines": { "node": ">=18.0.0" },
+  "license": "MIT"
+}
