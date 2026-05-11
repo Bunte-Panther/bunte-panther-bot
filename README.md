@@ -13,96 +13,96 @@
 
 | Feature | Description |
 |---|---|
-| 🎵 **Releases** | Browse, search, and display label releases from `tracks.json` |
-| 🎤 **Artists** | Full roster with profiles, bio, links and discography |
-| 📅 **Events** | Upcoming gigs, showcases, and release parties |
-| 📚 **Knowledge Base** | A&R, distribution, techno/house history, vinyl, ISRC |
-| 🎮 **Quiz** | 5-question randomized Techno/House quiz with scoring |
-| 🔊 **Soundboard** | 15 interactive techno/label meme responses |
+| 🎵 **Releases** | Browse latest, upcoming and full catalog from `tracks.json` |
+| 🎤 **Artists** | Roster with profiles, bio, links and discography |
+| 📅 **Events** | Upcoming gigs, showcases and release parties |
+| 📚 **Knowledge Base** | A&R, distribution, techno/house history, vinyl pressing, ISRC |
+| 🎮 **Quiz** | 5-question randomized Techno/House quiz with button interactions |
+| 🔊 **Soundboard** | 15 interactive techno/label meme buttons |
 | 🛡️ **Spam Filter** | Auto-delete spam links + progressive warn/timeout system |
-| 👋 **Welcome** | Auto-welcome new members with branded embed |
-| 📢 **Daily Digest** | Daily cron at 10:00 CET with imminent releases & events |
-| 🔔 **LabelManager OS** | Webhook receiver for demo, release, payout, contract events |
+| 👋 **Welcome** | Auto-welcome new members |
+| 📢 **Daily Digest** | Cron at 10:00 CET — imminent releases & events posted to announcements |
+| 🔔 **LabelManager OS** | Webhook bridge for demo, release, payout, contract events |
 | 🔧 **Admin Tools** | Announce, trigger digest, bot status — admin-only |
-| 🔄 **Hot Reload** | `/sync` reloads `tracks.json` without bot restart |
+| 🔄 **Hot Reload** | `/sync` reloads `tracks.json` without restarting the bot |
 
 ---
 
 ## 📁 Project Structure
 
+```
 bunte-panther-bot/
 ├── src/
-│ ├── index.js ← Bot entry point, event routing
-│ ├── deploy-commands.js ← Register slash commands to Discord
-│ ├── webhookServer.js ← Optional Express bridge for LabelManager OS
-│ ├── commands/
-│ │ ├── releases.js ← /releases
-│ │ ├── artist.js ← /artist
-│ │ ├── events.js ← /events
-│ │ ├── label.js ← /label
-│ │ ├── knowledge.js ← /knowledge
-│ │ ├── quiz.js ← /quiz
-│ │ ├── soundboard.js ← /soundboard
-│ │ ├── sync.js ← /sync
-│ │ └── admin.js ← /admin
-│ ├── handlers/
-│ │ ├── messageHandler.js ← Spam filter, auto-responses
-│ │ └── memberHandler.js ← Welcome new members
-│ └── utils/
-│ ├── tracks.js ← tracks.json loader with hot cache
-│ ├── embeds.js ← Branded embed builders
-│ ├── digest.js ← Daily digest logic
-│ ├── buttonHandler.js ← Button interaction router
-│ └── selectHandler.js ← Select menu router
-├── tracks.json ← Label data: releases, artists, events
+│   ├── index.js                  ← Bot entry point, command/event routing
+│   ├── deploy-commands.js        ← One-time slash command registration
+│   ├── webhookServer.js          ← Express bridge for LabelManager OS events
+│   ├── commands/
+│   │   ├── admin.js              ← /admin (digest, announce, status)
+│   │   ├── artist.js             ← /artist (list, info)
+│   │   ├── events.js             ← /events (upcoming)
+│   │   ├── help.js               ← /help
+│   │   ├── knowledge.js          ← /knowledge (ar, distribution, history...)
+│   │   ├── label.js              ← /label (about, demos, genres, contact)
+│   │   ├── ping.js               ← /ping
+│   │   ├── quiz.js               ← /quiz
+│   │   ├── releases.js           ← /releases (latest, upcoming, all, info)
+│   │   ├── soundboard.js         ← /soundboard
+│   │   ├── support.js            ← /support
+│   │   └── sync.js               ← /sync
+│   ├── handlers/
+│   │   ├── messageHandler.js     ← Spam filter + keyword auto-responses
+│   │   └── memberHandler.js      ← Welcome new members
+│   └── utils/
+│       ├── tracks.js             ← tracks.json hot-cache loader
+│       ├── embeds.js             ← Branded embed builders (utility)
+│       ├── digest.js             ← Daily digest logic
+│       ├── buttonHandler.js      ← Button interaction router
+│       └── selectHandler.js      ← Select menu router
+├── tracks.json                   ← Label data: releases, artists, events
 ├── package.json
 ├── .env.example
 ├── .gitignore
 └── README.md
+```
 
 ---
 
 ## 🚀 Quick Start
 
-### 1. Clone & Install
+### 1. Install dependencies
 
 ```bash
-git clone https://github.com/gemichelst/bunte-panther-bot.git
 cd bunte-panther-bot
 npm install
 ```
 
-### 2. Configure Environment
+### 2. Configure environment
 
 ```bash
 cp .env.example .env
 nano .env
 ```
 
-Fill in:
-- `DISCORD_TOKEN` — from Discord Developer Portal → Bot → Reset Token
-- `CLIENT_ID` — `1124383589530878056`
-- `GUILD_ID` — `771413240126636063`
-- Channel IDs (right-click a channel in Discord → Copy ID — requires Developer Mode on)
+Fill in all values — see [Environment Variables](#-environment-variables) below.
 
 ### 3. Enable Privileged Intents
 
 In [discord.com/developers/applications](https://discord.com/developers/applications):
 - Select your app → **Bot**
-- Enable: ✅ **SERVER MEMBERS INTENT**
-- Enable: ✅ **MESSAGE CONTENT INTENT**
+- Enable ✅ **SERVER MEMBERS INTENT**
+- Enable ✅ **MESSAGE CONTENT INTENT**
 
-### 4. Register Slash Commands
+### 4. Register slash commands (once)
 
 ```bash
 npm run deploy
 ```
 
-### 5. Start the Bot
+### 5. Start the bot
 
 ```bash
 npm start
-# or with live reload:
+# or with live reload during development:
 npm run dev
 ```
 
@@ -110,76 +110,116 @@ npm run dev
 
 ## 🖥️ Deploy on Plesk VPS (Production)
 
-### Install Node.js (if not present)
+### Install Node.js if not present
 
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo bash -
 sudo apt install -y nodejs
 ```
 
-### Upload & Run with PM2
+### Upload project & install
 
 ```bash
 cd /var/www/vhosts/yourdomain/bunte-panther-bot
 npm install
-cp .env.example .env && nano .env
-npm run deploy          # register slash commands once
+cp .env.example .env
+nano .env          # fill in token + channel IDs
+npm run deploy     # register slash commands once
+```
+
+### Run with PM2 (persistent, auto-restart)
+
+```bash
 npm install -g pm2
+
+# Main bot
 pm2 start src/index.js --name bunte-panther-bot
-pm2 save
-pm2 startup             # auto-start on reboot
-```
 
-### Optional: LabelManager OS Webhook Bridge
-
-```bash
+# Optional: LabelManager OS webhook bridge
 pm2 start src/webhookServer.js --name bp-webhook-bridge
-# Then point LabelManager → Integrations → Webhook URL to:
-# http://your-server-ip:3001/webhook/labelmanager
+
+pm2 save
+pm2 startup        # auto-start on server reboot
 ```
 
-### PM2 Useful Commands
+### PM2 commands
 
 ```bash
-pm2 logs bunte-panther-bot     # live logs
-pm2 restart bunte-panther-bot  # restart
-pm2 stop bunte-panther-bot     # stop
-pm2 list                       # all processes
+pm2 list                        # show all processes
+pm2 logs bunte-panther-bot      # live log stream
+pm2 restart bunte-panther-bot   # restart after file changes
+pm2 stop bunte-panther-bot      # stop
+pm2 delete bp-webhook-bridge    # remove process
+```
+
+---
+
+## ⚙️ Environment Variables
+
+Copy `.env.example` to `.env` and fill in:
+
+```env
+# ── Required ──────────────────────────────────────────────────────────────────
+DISCORD_TOKEN=your_bot_token_here
+CLIENT_ID=1124383589530878056
+GUILD_ID=771413240126636063
+
+# ── Data source ───────────────────────────────────────────────────────────────
+# Path to tracks.json — defaults to ./tracks.json if not set
+LABELMANAGER_JSON_PATH=./tracks.json
+
+# ── Channel IDs ───────────────────────────────────────────────────────────────
+# Right-click any channel in Discord → Copy ID (requires Developer Mode)
+CHANNEL_RELEASES=
+CHANNEL_DEMOS_INBOX=
+CHANNEL_ANNOUNCEMENTS=
+CHANNEL_INTERNAL_WEBHOOKS=
+CHANNEL_AR_FEED=
+
+# ── Webhook bridge (optional) ─────────────────────────────────────────────────
+WEBHOOK_PORT=3001
+# Set this to validate incoming LabelManager OS webhook signatures
+WEBHOOK_SECRET=
 ```
 
 ---
 
 ## 🎛️ All Slash Commands
 
-| Command | Description |
-|---|---|
-| `/releases latest` | 3 most recent released tracks |
-| `/releases upcoming` | All upcoming releases |
-| `/releases all` | Full catalog list |
-| `/releases info <catalog>` | Detailed release card (autocomplete) |
-| `/artist list` | Full roster overview |
-| `/artist info <name>` | Artist profile + discography (autocomplete) |
-| `/events upcoming` | All upcoming gigs & events |
-| `/label about` | About Bunte Panther |
-| `/label demos` | How to submit demos |
-| `/label genres` | Label genre focus |
-| `/label contact` | Contact & links |
-| `/knowledge ar` | What is A&R? |
-| `/knowledge techno_history` | History of Techno |
-| `/knowledge house_history` | History of House Music |
-| `/knowledge distribution` | Music distribution explained |
-| `/knowledge vinyl` | Vinyl pressing guide |
-| `/knowledge isrc` | ISRC, UPC & metadata |
-| `/quiz` | 5-question randomized quiz game |
-| `/soundboard` | 15-button techno meme soundboard |
-| `/sync` | Hot-reload tracks.json *(ManageGuild)* |
-| `/admin digest` | Trigger daily digest *(Admin)* |
-| `/admin announce <msg>` | Post to announcements *(Admin)* |
-| `/admin status` | Bot uptime & ping *(Admin)* |
+| Command | Description | Permission |
+|---|---|---|
+| `/ping` | Bot latency check | Everyone |
+| `/help` | All commands overview | Everyone |
+| `/support` | Website, demo link, contact | Everyone |
+| `/releases latest` | 3 most recent releases | Everyone |
+| `/releases upcoming` | Upcoming releases | Everyone |
+| `/releases all` | Full catalog list | Everyone |
+| `/releases info <catalog>` | Detailed release (autocomplete) | Everyone |
+| `/artist list` | Full roster | Everyone |
+| `/artist info <name>` | Artist profile + discography (autocomplete) | Everyone |
+| `/events upcoming` | Upcoming gigs & events | Everyone |
+| `/label about` | About Bunte Panther | Everyone |
+| `/label demos` | How to submit demos | Everyone |
+| `/label genres` | Label genre focus | Everyone |
+| `/label contact` | Contact & links | Everyone |
+| `/knowledge ar` | What is A&R? | Everyone |
+| `/knowledge techno_history` | History of Techno | Everyone |
+| `/knowledge house_history` | History of House Music | Everyone |
+| `/knowledge distribution` | Music distribution explained | Everyone |
+| `/knowledge vinyl` | Vinyl pressing guide | Everyone |
+| `/knowledge isrc` | ISRC, UPC & metadata | Everyone |
+| `/quiz` | 5-question randomized quiz | Everyone |
+| `/soundboard` | 15-button techno meme board | Everyone |
+| `/sync` | Hot-reload tracks.json | ManageGuild |
+| `/admin digest` | Trigger daily digest now | Administrator |
+| `/admin announce <msg>` | Post to announcements channel | Administrator |
+| `/admin status` | Bot uptime & ping | Administrator |
 
 ---
 
 ## 📊 tracks.json Schema
+
+This file is the single source of truth for all label data. Update it from LabelManager OS exports and run `/sync` — no restart needed.
 
 ```json
 {
@@ -203,7 +243,7 @@ pm2 list                       # all processes
       "beatport_url": "https://...",
       "spotify_url": "https://...",
       "soundcloud_url": "https://...",
-      "description": "...",
+      "description": "Short description of the release.",
       "tags": ["deep house", "berlin"]
     }
   ],
@@ -213,9 +253,9 @@ pm2 list                       # all processes
       "name": "Artist Name",
       "genres": ["Deep House"],
       "location": "Berlin",
-      "bio": "...",
-      "soundcloud": "https://...",
-      "instagram": "https://..."
+      "bio": "Short bio.",
+      "soundcloud": "https://soundcloud.com/...",
+      "instagram": "https://instagram.com/..."
     }
   ],
   "upcoming_events": [
@@ -227,68 +267,166 @@ pm2 list                       # all processes
       "city": "Berlin",
       "artists": ["Artist Name"],
       "tickets_url": "https://...",
-      "description": "..."
+      "description": "Short description."
     }
   ]
 }
 ```
 
-> **Tip:** Export data from LabelManager OS as JSON → replace `tracks.json` → run `/sync` in Discord. No restart needed.
+**Workflow:** LabelManager OS → Export JSON → replace `tracks.json` → `/sync` in Discord ✅
 
 ---
 
-## 🔔 LabelManager OS Webhook Events
+## 🔔 LabelManager OS Webhook Bridge
 
-Point LabelManager OS webhook URL to: `http://your-server:3001/webhook/labelmanager`
+The optional `webhookServer.js` runs as a separate Express process alongside the main bot. It receives HTTP POST events from LabelManager OS and routes them to the correct Discord channel.
 
-| Event | Channel env var | Icon |
+### Start the bridge
+
+```bash
+pm2 start src/webhookServer.js --name bp-webhook-bridge
+```
+
+### Configure LabelManager OS
+
+In LabelManager OS → **Integrations → Webhooks**, set the webhook URL to:
+
+```
+http://your-server-ip:3001/webhook/labelmanager
+```
+
+### Endpoints
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/health` | Returns bot status, uptime, guild count |
+| `POST` | `/webhook/labelmanager` | Receives LabelManager OS events |
+
+### Supported events & channel routing
+
+| Event | Env var | Icon |
 |---|---|---|
 | `demo.submitted` | `CHANNEL_DEMOS_INBOX` | 🎛️ |
 | `demo.shortlisted` | `CHANNEL_AR_FEED` | ⭐ |
 | `demo.declined` | `CHANNEL_AR_FEED` | ❌ |
+| `demo.signed` | `CHANNEL_AR_FEED` | ✍️ |
 | `release.created` | `CHANNEL_RELEASES` | 📀 |
+| `release.updated` | `CHANNEL_RELEASES` | 🔄 |
 | `release.published` | `CHANNEL_ANNOUNCEMENTS` | 🎉 |
 | `payout.created` | `CHANNEL_INTERNAL_WEBHOOKS` | 💸 |
 | `contract.signed` | `CHANNEL_INTERNAL_WEBHOOKS` | ✍️ |
 | `event.confirmed` | `CHANNEL_ANNOUNCEMENTS` | 📅 |
 | `task.due` | `CHANNEL_AR_FEED` | ⏰ |
+| `integration.error` | `CHANNEL_INTERNAL_WEBHOOKS` | 🔥 |
 
-**Payload format expected from LabelManager OS:**
+### Payload format
+
 ```json
 {
   "event": "demo.submitted",
   "data": {
     "title": "Track Name",
-    "artist": "Artist",
+    "artist": "Artist Name",
+    "genre": "Deep House",
     "status": "new",
     "message": "New demo submitted via website",
-    "url": "https://labelmanager.yourdomain.de/#demos/123"
+    "url": "https://labelmanager.yourdomain.de/#demos/123",
+    "date": "2026-05-11"
   }
 }
+```
+
+### Optional signature verification
+
+Set `WEBHOOK_SECRET` in `.env`. LabelManager OS must then send the header:
+
+```
+x-labelmanager-signature: sha256=<hmac-sha256-of-body>
+```
+
+### Test with curl
+
+```bash
+# Health check
+curl http://localhost:3001/health
+
+# Test event
+curl -X POST http://localhost:3001/webhook/labelmanager \
+  -H "Content-Type: application/json" \
+  -d '{"event":"demo.submitted","data":{"artist":"Test Artist","title":"My Demo","message":"New demo arrived!","genre":"Techno"}}'
 ```
 
 ---
 
 ## 🛡️ Spam Protection
 
-The bot automatically:
-- Deletes messages containing invite links, "free nitro" scams, and Telegram/WhatsApp group links
-- Issues progressive warnings (1st, 2nd offense: warning embed in channel)
-- On **3rd offense**: 10-minute Discord timeout applied
+The bot automatically monitors all messages and:
+
+- Deletes messages with Discord invite links (non-server), "free nitro" scams, and Telegram/WhatsApp group links
+- Issues a **warning embed** on 1st and 2nd offense
+- On **3rd offense**: applies a **10-minute Discord timeout** via native API
 - Warn counter resets after timeout is served
+
+---
+
+## 👋 Welcome System
+
+When a new member joins the server, the bot posts a branded welcome message in the configured `CHANNEL_ANNOUNCEMENTS` channel (or the server's default system channel as fallback).
+
+---
+
+## 📢 Daily Digest
+
+A cron job runs every day at **10:00 CET** and posts to `CHANNEL_ANNOUNCEMENTS` if:
+
+- Any release is scheduled within the next **7 days**
+- Any event is scheduled within the next **30 days**
+
+Trigger manually anytime with `/admin digest`.
 
 ---
 
 ## 🔧 Server Role Setup
 
-Recommended role hierarchy for permissions to work correctly:
+Recommended role hierarchy for bot permissions to work correctly:
 
-1. `Labelowner` — Administrator
-2. `Staff / A&R` — ManageGuild
-3. `artist`
-4. `dj`
-5. `supporter`
-6. `bot` — specific permissions only, no Admin
+| Role | Level | Key Permissions |
+|---|---|---|
+| `Labelowner` | 1 (top) | Administrator |
+| `Staff / A&R` | 2 | ManageGuild, ManageChannels |
+| `artist` | 3 | SendMessages, ReadHistory |
+| `dj` | 4 | SendMessages, ReadHistory |
+| `supporter` | 5 | SendMessages, ReadHistory |
+| `bot` | 6 | SendMessages, EmbedLinks, ReadHistory — **no Admin** |
+
+The `bot` role should have only the minimum permissions it needs per channel. Never grant Administrator to the bot role.
+
+---
+
+## 🗺️ Recommended Discord Channel → ENV Mapping
+
+| Discord Channel | `.env` variable |
+|---|---|
+| `#announcements` | `CHANNEL_ANNOUNCEMENTS` |
+| `#demos-inbox` | `CHANNEL_DEMOS_INBOX` |
+| `#release-chat` | `CHANNEL_RELEASES` |
+| `#a-and-r-feed` | `CHANNEL_AR_FEED` |
+| `#internal-webhooks` | `CHANNEL_INTERNAL_WEBHOOKS` |
+
+---
+
+## 📦 Dependencies
+
+```json
+{
+  "discord.js": "^14.16.3",
+  "dotenv":     "^16.4.7",
+  "node-cron":  "^3.0.3",
+  "express":    "^4.x"
+}
+```
+
+Install: `npm install`
 
 ---
 
