@@ -14,7 +14,9 @@
     "resurect_pm2": "pm2 resurect",
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "deploy": "node src/deploy-commands.js"
+    "deploy": "node src/deploy-commands.js",
+    "start_webhook": "pm2 start src/webhookServer.js --name bp-webhook-bridge",
+    "stop_webhook": "pm2 stop --name bp-webhook-bridge"
   },
   "dependencies": {
     "discord.js": "^14.16.3",
