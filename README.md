@@ -1,5 +1,7 @@
 # 🐆 Bunte Panther Discord Bot
 
+![buntepantherbot](src/buntepantherBOT.png)
+
 > Official Discord bot for the **Bunte Panther** record label — Berlin Underground House & Techno.
 
 ![Version](https://img.shields.io/badge/version-1.1.0-gold)
