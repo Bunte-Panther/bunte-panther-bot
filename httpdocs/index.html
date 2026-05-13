@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bunte Panther Bot</title>
+  <meta name="description" content="Official Discord Bot for Bunte Panther — Berlin Underground House & Techno Label" />
+  <meta property="og:title" content="🐆 Bunte Panther Bot" />
+  <meta property="og:description" content="The official Discord bot for Bunte Panther Records. Browse tracks, artists, events and more." />
+  <meta property="og:image" content="https://bpbot.doerd.de/buntepantherBOT.png" />
+  <meta property="og:url" content="https://bpbot.doerd.de" />
+  <meta name="theme-color" content="#0d0d0d" />
+  <link rel="icon" type="image/png" href="buntepantherBOT.png" />
+  <link rel="apple-touch-icon" href="buntepantherBOT.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0a0a;
+      --surface:  #111111;
+      --border:   #1e1e1e;
+      --accent:   #c084fc;
+      --accent2:  #818cf8;
+      --cyan:     #22d3ee;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --gold:     #fbbf24;
+      --radius:   14px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── GRID NOISE OVERLAY ─────────────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(192,132,252,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(192,132,252,.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    /* ── GLOW ORBS ──────────────────────────────────────────────────────── */
+    .orb {
+      position: fixed; border-radius: 50%;
+      filter: blur(120px); opacity: .18; pointer-events: none; z-index: 0;
+    }
+    .orb-1 { width: 600px; height: 600px; background: var(--accent);  top: -200px; left: -150px; }
+    .orb-2 { width: 500px; height: 500px; background: var(--cyan);    bottom: -150px; right: -100px; }
+    .orb-3 { width: 300px; height: 300px; background: var(--accent2); top: 40%; left: 50%; transform: translate(-50%,-50%); }
+
+    /* ── NAV ────────────────────────────────────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2rem;
+      background: rgba(10,10,10,.7);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-brand {
+      display: flex; align-items: center; gap: .75rem;
+      font-size: 1.1rem; font-weight: 700; color: var(--text);
+      text-decoration: none;
+    }
+    .nav-brand img { width: 36px; height: 36px; border-radius: 8px; }
+    .nav-pill {
+      font-size: .7rem; font-weight: 700; letter-spacing: .08em;
+      background: rgba(192,132,252,.15); color: var(--accent);
+      border: 1px solid rgba(192,132,252,.3);
+      padding: .2rem .6rem; border-radius: 999px; text-transform: uppercase;
+    }
+    nav a.cta {
+      display: flex; align-items: center; gap: .5rem;
+      background: var(--accent); color: #0a0a0a;
+      padding: .5rem 1.2rem; border-radius: 999px;
+      font-size: .85rem; font-weight: 700;
+      text-decoration: none;
+      transition: opacity .2s, transform .2s;
+    }
+    nav a.cta:hover { opacity: .85; transform: translateY(-1px); }
+
+    /* ── HERO ───────────────────────────────────────────────────────────── */
+    header {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 8rem 1.5rem 5rem;
+    }
+    .hero-logo {
+      width: 160px; height: 160px;
+      border-radius: 28px;
+      border: 2px solid rgba(192,132,252,.35);
+      box-shadow:
+        0 0 0 1px rgba(192,132,252,.1),
+        0 0 60px rgba(192,132,252,.25),
+        0 0 120px rgba(34,211,238,.12);
+      animation: float 5s ease-in-out infinite;
+      margin-bottom: 2rem;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-12px); }
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      font-size: .75rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--cyan);
+      background: rgba(34,211,238,.08); border: 1px solid rgba(34,211,238,.2);
+      padding: .35rem 1rem; border-radius: 999px;
+      margin-bottom: 1.5rem;
+    }
+    .hero-badge span { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.8)} }
+    h1 {
+      font-size: clamp(2.5rem, 7vw, 5.5rem);
+      font-weight: 900; line-height: 1.05;
+      letter-spacing: -.03em;
+      margin-bottom: 1.25rem;
+    }
+    h1 .gradient {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--cyan) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-sub {
+      max-width: 560px;
+      font-size: clamp(1rem, 2.5vw, 1.2rem);
+      color: var(--muted); line-height: 1.7;
+      margin: 0 auto 2.5rem;
+    }
+    .hero-actions {
+      display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: .6rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; font-weight: 700; font-size: 1rem;
+      padding: .9rem 2rem; border-radius: 999px;
+      text-decoration: none;
+      box-shadow: 0 4px 30px rgba(192,132,252,.35);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 40px rgba(192,132,252,.5); }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: .6rem;
+      border: 1px solid var(--border); color: var(--text);
+      font-weight: 600; font-size: 1rem;
+      padding: .9rem 2rem; border-radius: 999px;
+      text-decoration: none; background: transparent;
+      transition: border-color .2s, background .2s;
+    }
+    .btn-ghost:hover { border-color: var(--accent); background: rgba(192,132,252,.05); }
+
+    /* ── STATS BAR ──────────────────────────────────────────────────────── */
+    .stats-bar {
+      position: relative; z-index: 1;
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 2rem;
+      padding: 3rem 2rem;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,.015);
+    }
+    .stat { text-align: center; }
+    .stat-val {
+      font-size: 2.2rem; font-weight: 900; letter-spacing: -.02em;
+      background: linear-gradient(135deg, var(--gold), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat-label { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-top: .25rem; }
+
+    /* ── COMMANDS SECTION ───────────────────────────────────────────────── */
+    section { position: relative; z-index: 1; padding: 6rem 1.5rem; }
+    .section-label {
+      display: inline-flex; align-items: center; gap: .5rem;
+      font-size: .7rem; font-weight: 700; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--accent);
+      margin-bottom: .75rem;
+    }
+    section h2 {
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 900; line-height: 1.15; margin-bottom: 1rem;
+    }
+    .section-sub { color: var(--muted); max-width: 480px; line-height: 1.7; margin-bottom: 3rem; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; max-width: 1100px; margin: 0 auto; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; max-width: 1100px; margin: 0 auto; }
+
+    /* ── CARDS ──────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      transition: border-color .25s, transform .25s, box-shadow .25s;
+    }
+    .card:hover {
+      border-color: rgba(192,132,252,.4);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 40px rgba(192,132,252,.12);
+    }
+    .card-icon { font-size: 2rem; margin-bottom: 1rem; }
+    .card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: .5rem; }
+    .card p { font-size: .875rem; color: var(--muted); line-height: 1.65; }
+
+    /* ── COMMAND PILLS ──────────────────────────────────────────────────── */
+    .cmd-list { display: flex; flex-direction: column; gap: .6rem; margin-top: 1.25rem; }
+    .cmd {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: .65rem 1rem;
+      font-size: .82rem;
+    }
+    .cmd code {
+      font-family: 'Fira Code', 'Cascadia Code', monospace;
+      color: var(--cyan); font-size: .8rem;
+      background: rgba(34,211,238,.08); padding: .2rem .5rem; border-radius: 6px;
+    }
+    .cmd span { color: var(--muted); font-size: .78rem; }
+
+    /* ── TERMINAL BLOCK ─────────────────────────────────────────────────── */
+    .terminal {
+      background: #0d0d0d; border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.5rem;
+      font-family: 'Fira Code', 'Cascadia Code', monospace;
+      font-size: .82rem; line-height: 1.8; overflow-x: auto;
+      max-width: 640px;
+    }
+    .terminal .prompt { color: var(--accent); }
+    .terminal .cmd-t { color: var(--cyan); }
+    .terminal .out { color: #4ade80; }
+    .terminal .dim { color: var(--muted); }
+
+    /* ── WEBHOOK TABLE ──────────────────────────────────────────────────── */
+    .wh-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: .75rem; max-width: 900px; margin: 2rem auto 0;
+    }
+    .wh-item {
+      display: flex; align-items: center; gap: .75rem;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: .75rem 1rem;
+      font-size: .82rem;
+    }
+    .wh-item .icon { font-size: 1.4rem; }
+    .wh-item .ev { font-weight: 600; color: var(--text); }
+    .wh-item .ch { font-size: .72rem; color: var(--muted); }
+
+    /* ── INVITE SECTION ─────────────────────────────────────────────────── */
+    .invite-box {
+      max-width: 700px; margin: 0 auto;
+      background: linear-gradient(135deg, rgba(192,132,252,.08), rgba(34,211,238,.06));
+      border: 1px solid rgba(192,132,252,.25);
+      border-radius: 24px; padding: 4rem 2rem;
+      text-align: center;
+    }
+    .invite-box img { width: 90px; border-radius: 18px; margin-bottom: 1.5rem; }
+    .invite-box h2 { font-size: 2rem; font-weight: 900; margin-bottom: .75rem; }
+    .invite-box p { color: var(--muted); max-width: 400px; margin: 0 auto 2rem; line-height: 1.7; }
+
+    /* ── FOOTER ─────────────────────────────────────────────────────────── */
+    footer {
+      position: relative; z-index: 1;
+      border-top: 1px solid var(--border);
+      padding: 2rem 1.5rem;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: gap;
+      gap: 1rem;
+    }
+    footer p { font-size: .8rem; color: var(--muted); }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    .footer-links { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+    .footer-links a { font-size: .8rem; color: var(--muted); text-decoration: none; transition: color .2s; }
+    .footer-links a:hover { color: var(--accent); }
+
+    /* ── RESPONSIVE ─────────────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      nav { padding: 1rem; }
+      .nav-pill { display: none; }
+      .hero-logo { width: 120px; height: 120px; }
+      .invite-box { padding: 2.5rem 1.25rem; }
+      footer { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <!-- NAV -->
+  <nav>
+    <a class="nav-brand" href="#">
+      <img src="buntepantherBOT.png" alt="Bunte Panther Bot" />
+      <span>BP Bot</span>
+      <span class="nav-pill">v1.1</span>
+    </a>
+    <a class="cta" href="https://discord.gg/YOUR_INVITE" target="_blank" rel="noopener">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+      Add to Discord
+    </a>
+  </nav>
+
+  <!-- HERO -->
+  <header>
+    <div class="hero-badge"><span></span> Discord Bot • Online</div>
+    <img src="buntepantherBOT.png" alt="Bunte Panther Bot Logo" class="hero-logo" />
+    <h1>Bunte Panther<br><span class="gradient">Bot</span></h1>
+    <p class="hero-sub">The official Discord bot for Bunte Panther Records — browse the live music catalog, manage artists, run quizzes, and connect LabelManager OS straight to your server.</p>
+    <div class="hero-actions">
+      <a class="btn-primary" href="https://discord.gg/YOUR_INVITE" target="_blank" rel="noopener">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+        Add to Discord
+      </a>
+      <a class="btn-ghost" href="https://buntepanther.doerd.de" target="_blank" rel="noopener">🐆 Label Website</a>
+    </div>
+  </header>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-val">13</div><div class="stat-label">Slash Commands</div></div>
+    <div class="stat"><div class="stat-val">26+</div><div class="stat-label">Subcommands</div></div>
+    <div class="stat"><div class="stat-val">5</div><div class="stat-label">Platforms</div></div>
+    <div class="stat"><div class="stat-val">12</div><div class="stat-label">Webhook Events</div></div>
+    <div class="stat"><div class="stat-val">Live</div><div class="stat-label">API Data</div></div>
+  </div>
+
+  <!-- FEATURES -->
+  <section style="text-align:center;">
+    <div class="section-label">✦ Features</div>
+    <h2>Everything the label needs</h2>
+    <p class="section-sub" style="margin:0 auto 3rem;">From live catalog browsing to LabelManager OS webhooks — all in Discord.</p>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-icon">🎶</div>
+        <h3>Live Track Catalog</h3>
+        <p>Browse, search and filter all tracks live from the musicollector API. SoundCloud, Deezer, Beatport, Spotify and Apple Music — all in one place.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎤</div>
+        <h3>Artist Roster</h3>
+        <p>Full artist profiles pulled directly from the API — discography, platform links, labels and track counts with autocomplete search.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔔</div>
+        <h3>LabelManager OS Bridge</h3>
+        <p>Webhook receiver routes demo submissions, release updates, contract signings and payouts straight to the correct Discord channels.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📚</div>
+        <h3>Knowledge Base</h3>
+        <p>Built-in A&R guide, techno and house history, vinyl pressing info, ISRC/UPC explainers and distribution overview.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎮</div>
+        <h3>Quiz & Soundboard</h3>
+        <p>5-question randomized Techno/House quiz with button interactions and a 15-button meme soundboard for the vibes.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🛡️</div>
+        <h3>Auto Moderation</h3>
+        <p>Spam filter with progressive warnings — auto-deletes invite links and scam messages. 3-strike system with Discord native timeout.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMMANDS -->
+  <section style="background:rgba(255,255,255,.012); border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+    <div style="max-width:1100px; margin:0 auto;">
+      <div class="section-label">⌘ Commands</div>
+      <h2>All slash commands</h2>
+      <p class="section-sub">Type <code style="color:var(--cyan);background:rgba(34,211,238,.08);padding:.15rem .4rem;border-radius:5px;">/help</code> in Discord for the full list.</p>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-icon">🎶</div>
+          <h3>/tracks</h3>
+          <div class="cmd-list">
+            <div class="cmd"><code>/tracks latest</code><span>Latest collected tracks</span></div>
+            <div class="cmd"><code>/tracks search</code><span>Search by title or artist</span></div>
+            <div class="cmd"><code>/tracks by</code><span>All tracks by artist</span></div>
+            <div class="cmd"><code>/tracks platform</code><span>Filter by platform</span></div>
+            <div class="cmd"><code>/tracks stats</code><span>Catalog stats & counts</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-icon">🎤</div>
+          <h3>/artist & /releases</h3>
+          <div class="cmd-list">
+            <div class="cmd"><code>/artist list</code><span>Full roster</span></div>
+            <div class="cmd"><code>/artist info</code><span>Profile + discography</span></div>
+            <div class="cmd"><code>/releases latest</code><span>Latest releases</span></div>
+            <div class="cmd"><code>/releases by</code><span>By artist</span></div>
+            <div class="cmd"><code>/releases site</code><span>By platform</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-icon">🐆</div>
+          <h3>/label & /knowledge</h3>
+          <div class="cmd-list">
+            <div class="cmd"><code>/label about</code><span>About Bunte Panther</span></div>
+            <div class="cmd"><code>/label demos</code><span>Demo submission info</span></div>
+            <div class="cmd"><code>/knowledge ar</code><span>A&R explained</span></div>
+            <div class="cmd"><code>/knowledge techno_history</code><span>Techno origins</span></div>
+            <div class="cmd"><code>/knowledge vinyl</code><span>Pressing guide</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔧</div>
+          <h3>/admin & Utilities</h3>
+          <div class="cmd-list">
+            <div class="cmd"><code>/sync</code><span>Force API refresh</span></div>
+            <div class="cmd"><code>/admin digest</code><span>Trigger daily digest</span></div>
+            <div class="cmd"><code>/admin announce</code><span>Post announcement</span></div>
+            <div class="cmd"><code>/quiz</code><span>5-question quiz</span></div>
+            <div class="cmd"><code>/soundboard</code><span>15 meme buttons</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section style="text-align:center;">
+    <div style="max-width:700px;margin:0 auto;">
+      <div class="section-label">⚙ How it works</div>
+      <h2>Live data, zero maintenance</h2>
+      <p class="section-sub" style="margin:0 auto 3rem;">The bot fetches track data from the musicollector API in real-time with a 5-minute cache. No manual updates needed — run <code style="color:var(--cyan);background:rgba(34,211,238,.08);padding:.15rem .4rem;border-radius:5px;">/sync</code> to force a refresh anytime.</p>
+      <div class="terminal">
+        <div><span class="prompt">$</span> <span class="cmd-t">npm run deploy</span></div>
+        <div><span class="dim"># Registering 13 slash commands...</span></div>
+        <div><span class="out">✅ Slash commands registered successfully!</span></div>
+        <br>
+        <div><span class="prompt">$</span> <span class="cmd-t">pm2 start src/index.js --name bunte-panther-bot</span></div>
+        <div><span class="out">🐆 Bunte Panther Bot ready as dBOT#7277</span></div>
+        <div><span class="out">🌐 Fetching tracks from API...</span></div>
+        <div><span class="out">✅ API loaded: 43 tracks</span></div>
+        <br>
+        <div><span class="dim"># /tracks stats</span></div>
+        <div><span class="out">📊 Total: 43 tracks · 6 artists · 4 platforms</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WEBHOOK EVENTS -->
+  <section style="background:rgba(255,255,255,.012); border-top:1px solid var(--border); border-bottom:1px solid var(--border); text-align:center;">
+    <div style="max-width:900px;margin:0 auto;">
+      <div class="section-label">🔔 LabelManager OS</div>
+      <h2>Webhook events</h2>
+      <p class="section-sub" style="margin:0 auto 0;">All events routed to the right channel automatically.</p>
+      <div class="wh-grid">
+        <div class="wh-item"><span class="icon">🎛️</span><div><div class="ev">demo.submitted</div><div class="ch">#demos-inbox</div></div></div>
+        <div class="wh-item"><span class="icon">⭐</span><div><div class="ev">demo.shortlisted</div><div class="ch">#a-and-r-feed</div></div></div>
+        <div class="wh-item"><span class="icon">❌</span><div><div class="ev">demo.declined</div><div class="ch">#a-and-r-feed</div></div></div>
+        <div class="wh-item"><span class="icon">📀</span><div><div class="ev">release.created</div><div class="ch">#release-chat</div></div></div>
+        <div class="wh-item"><span class="icon">🎉</span><div><div class="ev">release.published</div><div class="ch">#announcements</div></div></div>
+        <div class="wh-item"><span class="icon">💸</span><div><div class="ev">payout.created</div><div class="ch">#internal</div></div></div>
+        <div class="wh-item"><span class="icon">✍️</span><div><div class="ev">contract.signed</div><div class="ch">#internal</div></div></div>
+        <div class="wh-item"><span class="icon">📅</span><div><div class="ev">event.confirmed</div><div class="ch">#announcements</div></div></div>
+        <div class="wh-item"><span class="icon">⏰</span><div><div class="ev">task.due</div><div class="ch">#a-and-r-feed</div></div></div>
+        <div class="wh-item"><span class="icon">🔥</span><div><div class="ev">integration.error</div><div class="ch">#internal</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INVITE CTA -->
+  <section>
+    <div class="invite-box">
+      <img src="buntepantherBOT.png" alt="Bunte Panther Bot" />
+      <h2>Add to your server</h2>
+      <p>Click below to add the Bunte Panther Bot to your Discord server — takes less than 10 seconds.</p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="https://discord.gg/YOUR_INVITE" target="_blank" rel="noopener">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+          Add to Discord
+        </a>
+        <a class="btn-ghost" href="https://buntepanther.doerd.de" target="_blank" rel="noopener">🐆 Label Site</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>© 2026 <a href="https://buntepanther.doerd.de">Bunte Panther Records</a> · Berlin Underground House & Techno</p>
+    <div class="footer-links">
+      <a href="https://buntepanther.doerd.de">Label Website</a>
+      <a href="https://musicollector.doerd.de">musicollector</a>
+      <a href="https://github.com" target="_blank">GitHub</a>
+      <a href="mailto:info@buntepanther.doerd.de">Contact</a>
+    </div>
+  </footer>
+
+</body>
+</html>
