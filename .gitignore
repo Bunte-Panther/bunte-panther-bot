@@ -1,5 +1,8 @@
+.bak
+.bak/*
 .env
 node_modules/
+tracks.json
 *.log
 cache/
 *.sqlite

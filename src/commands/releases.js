@@ -1,70 +1,77 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
-const { getReleases } = require('../utils/tracks');
+const { SlashCommandBuilder } = require('discord.js');
+const { getTracks, getLatestTracks, getTracksByArtist } = require('../utils/api');
 
-function releaseText(r) {
-  const lines = [
-    `${r.status === 'upcoming' ? '🔜' : '🎵'} **${r.title}** by **${r.artist}${r.feat ? ` ft. ${r.feat}` : ''}**`,
-    `Genre: ${r.genre || '—'} | BPM: ${r.bpm || '—'} | Key: ${r.key || '—'} | Date: ${r.release_date}`,
-    r.description ? `> ${r.description}` : null,
-  ];
-  const links = [];
-  if (r.beatport_url)   links.push(`[Beatport](${r.beatport_url})`);
-  if (r.spotify_url)    links.push(`[Spotify](${r.spotify_url})`);
-  if (r.soundcloud_url) links.push(`[SoundCloud](${r.soundcloud_url})`);
-  if (r.preview_url)    links.push(`[Preview](${r.preview_url})`);
-  if (links.length)     lines.push(links.join(' • '));
-  return lines.filter(Boolean).join('\n');
+const SITE_ICONS = {
+  soundcloud: '🔊', deezer: '🎵', spotify: '💚', applemusic: '🍎', beatport: '🎧',
+};
+
+function trackLine(t) {
+  const icon  = SITE_ICONS[t.site] || '🎶';
+  const label = t.label ? ` | ${t.label}` : '';
+  const dur   = t.duration && t.duration !== '0:00' ? ` \`${t.duration}\`` : '';
+  return `${icon} **${t.title}** — ${t.artist || '—'}${label}${dur}\n   🔗 ${t.url}`;
 }
 
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('releases')
-    .setDescription('🎵 Bunte Panther Releases')
-    .addSubcommand(s => s.setName('latest').setDescription('Show latest releases'))
-    .addSubcommand(s => s.setName('upcoming').setDescription('Show upcoming releases'))
-    .addSubcommand(s => s.setName('all').setDescription('List all releases'))
+    .setDescription('🎵 Bunte Panther Tracks & Releases')
+    .addSubcommand(s => s.setName('latest').setDescription('Show latest collected tracks'))
+    .addSubcommand(s => s.setName('all').setDescription('List all tracks (first 10)'))
     .addSubcommand(s => s
-      .setName('info')
-      .setDescription('Details about a specific release')
-      .addStringOption(o => o.setName('catalog').setDescription('Catalog number e.g. BP001').setRequired(true).setAutocomplete(true))
+      .setName('by')
+      .setDescription('Tracks by a specific artist')
+      .addStringOption(o => o.setName('artist').setDescription('Artist name').setRequired(true))
+    )
+    .addSubcommand(s => s
+      .setName('site')
+      .setDescription('Filter tracks by platform')
+      .addStringOption(o =>
+        o.setName('platform').setDescription('Platform name').setRequired(true)
+          .addChoices(
+            { name: '🔊 SoundCloud',  value: 'soundcloud'  },
+            { name: '🎵 Deezer',      value: 'deezer'      },
+            { name: '💚 Spotify',     value: 'spotify'     },
+            { name: '🍎 Apple Music', value: 'applemusic'  },
+            { name: '🎧 Beatport',    value: 'beatport'    },
+          )
+      )
     ),
 
   async execute(interaction) {
+    await interaction.deferReply();
     const sub = interaction.options.getSubcommand();
 
     if (sub === 'latest') {
-      const list = getReleases('released').sort((a, b) => b.release_date.localeCompare(a.release_date)).slice(0, 3);
-      if (!list.length) return interaction.reply({ content: '🎵 No released tracks found yet.' });
-      return interaction.reply({ content: `🎵 **Latest Releases**\n\n${list.map(releaseText).join('\n\n')}` });
-    }
-
-    if (sub === 'upcoming') {
-      const list = getReleases('upcoming');
-      if (!list.length) return interaction.reply({ content: '🔜 No upcoming releases right now. Stay tuned!' });
-      return interaction.reply({ content: `🔜 **Upcoming Releases**\n\n${list.map(releaseText).join('\n\n')}` });
+      const tracks = await getLatestTracks(8);
+      if (!tracks.length) return interaction.editReply('🎵 No tracks found.');
+      return interaction.editReply(`🎵 **Latest Tracks** _(${tracks.length})_\n\n${tracks.map(trackLine).join('\n\n')}`);
     }
 
     if (sub === 'all') {
-      const all = getReleases();
-      if (!all.length) return interaction.reply({ content: '📀 No releases found.' });
-      const lines = all.map(r => `${r.status === 'upcoming' ? '🔜' : '✅'} **${r.catalog_nr || r.id}** — ${r.title} by ${r.artist} \`${r.release_date}\``);
-      return interaction.reply({ content: `📀 **All Releases**\n\n${lines.join('\n')}` });
+      const tracks = await getTracks();
+      if (!tracks.length) return interaction.editReply('🎵 No tracks found.');
+      const slice = tracks.slice(0, 10);
+      return interaction.editReply(`📀 **All Tracks** _(showing 10 of ${tracks.length})_\n\n${slice.map(trackLine).join('\n\n')}`);
     }
 
-    if (sub === 'info') {
-      const cat = interaction.options.getString('catalog').toUpperCase();
-      const r   = getReleases().find(r => (r.catalog_nr || '').toUpperCase() === cat);
-      if (!r) return interaction.reply({ content: `❌ Release "${cat}" not found.` });
-      return interaction.reply({ content: releaseText(r) });
+    if (sub === 'by') {
+      const name   = interaction.options.getString('artist');
+      const tracks = await getTracksByArtist(name);
+      if (!tracks.length) return interaction.editReply(`❌ No tracks found for "${name}".`);
+      const lines   = tracks.map(trackLine).join('\n\n');
+      const preview = lines.length > 1800 ? lines.slice(0, 1800) + '\n…_(more)_' : lines;
+      return interaction.editReply(`🎤 **Tracks by ${name}** _(${tracks.length})_\n\n${preview}`);
     }
-  },
 
-  async autocomplete(interaction) {
-    const focused = interaction.options.getFocused().toLowerCase();
-    const choices = getReleases()
-      .filter(r => (r.catalog_nr || '').toLowerCase().includes(focused) || r.title.toLowerCase().includes(focused))
-      .slice(0, 25)
-      .map(r => ({ name: `${r.catalog_nr} — ${r.title}`, value: r.catalog_nr }));
-    await interaction.respond(choices);
+    if (sub === 'site') {
+      const platform = interaction.options.getString('platform');
+      const tracks   = await getTracks(platform);
+      if (!tracks.length) return interaction.editReply(`❌ No tracks found on ${platform}.`);
+      const slice = tracks.slice(0, 10);
+      return interaction.editReply(
+        `${SITE_ICONS[platform] || '🎶'} **Tracks on ${platform}** _(${slice.length} of ${tracks.length})_\n\n${slice.map(trackLine).join('\n\n')}`
+      );
+    }
   }
 };

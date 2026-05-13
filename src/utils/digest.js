@@ -1,51 +1,29 @@
-const { EmbedBuilder } = require('discord.js');
-const { getReleases, getEvents } = require('./tracks');
-const { BRAND_COLOR } = require('./embeds');
+const { getLatestTracks, getMeta } = require('./api');
 
 async function sendDailyDigest(client) {
   const channelId = process.env.CHANNEL_ANNOUNCEMENTS;
-  if (!channelId) return;
+  if (!channelId) { console.warn('⚠️  CHANNEL_ANNOUNCEMENTS not set'); return; }
+
   const channel = await client.channels.fetch(channelId).catch(() => null);
-  if (!channel) return;
+  if (!channel) { console.error(`❌ Digest: channel ${channelId} not found`); return; }
 
-  const upcoming = getReleases('upcoming');
-  const events   = getEvents();
-  const today    = new Date().toISOString().split('T')[0];
+  const meta   = await getMeta();
+  const tracks = await getLatestTracks(5);
+  if (!tracks.length) { console.log('📢 Digest: no tracks'); return; }
 
-  // Check for imminent releases (within 7 days)
-  const imminent = [...upcoming, ...getReleases('released')]
-    .filter(r => {
-      const diff = (new Date(r.release_date) - new Date(today)) / 86400000;
-      return diff >= 0 && diff <= 7;
-    });
+  const SITE_ICONS = { soundcloud: '🔊', deezer: '🎵', spotify: '💚', applemusic: '🍎', beatport: '🎧' };
+  const lines = [
+    `🐆 **Bunte Panther — Daily Digest**`,
+    `📅 ${new Date().toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`,
+    ``,
+    `🎵 **Latest Tracks** _(${meta.total} total)_`,
+    ...tracks.map(t => `${SITE_ICONS[t.site] || '🎶'} **${t.title}** — ${t.artist || '—'}\n   🔗 ${t.url}`),
+    ``,
+    `_API updated: ${meta.updatedAt ? new Date(meta.updatedAt).toLocaleString('de-DE', { timeZone: 'Europe/Berlin' }) : '—'}_`,
+  ];
 
-  if (!imminent.length && !events.length) return;
-
-  const embed = new EmbedBuilder()
-    .setColor(BRAND_COLOR)
-    .setTitle('🐆 Bunte Panther — Daily Digest')
-    .setTimestamp()
-    .setFooter({ text: 'Bunte Panther Label Bot' });
-
-  if (imminent.length) {
-    embed.addFields({
-      name: '🔥 Releases this week',
-      value: imminent.map(r => `• **${r.title}** by ${r.artist} — \`${r.release_date}\``).join('\n')
-    });
-  }
-
-  const nearEvents = events.filter(e => {
-    const diff = (new Date(e.date) - new Date(today)) / 86400000;
-    return diff >= 0 && diff <= 30;
-  });
-  if (nearEvents.length) {
-    embed.addFields({
-      name: '📅 Upcoming Events (next 30 days)',
-      value: nearEvents.map(e => `• **${e.title}** @ ${e.venue}, ${e.city} — \`${e.date}\``).join('\n')
-    });
-  }
-
-  await channel.send({ embeds: [embed] });
+  await channel.send({ content: lines.join('\n') });
+  console.log('✅ Daily digest sent');
 }
 
 module.exports = { sendDailyDigest };

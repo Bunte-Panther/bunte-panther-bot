@@ -1,5 +1,9 @@
 const fs   = require('fs');
 const path = require('path');
+// ⚠️  DEPRECATED — kept for backwards compatibility only.
+// All data is now fetched from the musicollector API via src/utils/api.js
+const api = require('./api');
+module.exports = api;
 
 const tracksPath = process.env.LABELMANAGER_JSON_PATH
   ? path.resolve(process.env.LABELMANAGER_JSON_PATH)

@@ -1,19 +1,22 @@
 const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
-const { loadTracks, getMeta } = require('../utils/tracks');
+const { syncTracks, getMeta } = require('../utils/api');
 
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('sync')
-    .setDescription('🔄 Reload data from tracks.json (Admin only)')
+    .setDescription('🔄 Re-fetch latest data from musicollector API')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 
   async execute(interaction) {
     await interaction.deferReply();
     try {
-      const data = loadTracks();
-      const meta = getMeta();
+      await syncTracks();
+      const meta = await getMeta();
+      const ts   = meta.updatedAt
+        ? new Date(meta.updatedAt).toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })
+        : 'unknown';
       return interaction.editReply(
-        `✅ **Sync complete!**\n📀 ${data.releases.length} releases | 🎤 ${data.artists.length} artists | 📅 ${data.upcoming_events.length} events\n🕒 Updated: ${meta.updated || 'unknown'}`
+        `✅ **Sync complete!**\n📀 ${meta.total} tracks loaded\n🕒 API updated: ${ts}\n🌐 ${meta.apiUrl}`
       );
     } catch (e) {
       return interaction.editReply(`❌ Sync failed: ${e.message}`);
