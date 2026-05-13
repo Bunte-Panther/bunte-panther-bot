@@ -1,6 +1,8 @@
 .bak
 .bak/*
 .env
+.release
+.release/*
 node_modules/
 tracks.json
 *.log

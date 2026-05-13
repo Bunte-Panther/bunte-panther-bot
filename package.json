@@ -1,6 +1,6 @@
 {
   "name": "bunte-panther-bot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Official Discord bot for Bunte Panther record label",
   "main": "src/index.js",
   "scripts": {
@@ -11,6 +11,7 @@
     "monitor_pm2": "pm2 monitor",
     "kill_pm2": "pm2 kill",
     "stop_pm2": "pm2 stop --name bunte-panther-bot",
+    "restart_pm2": "pm2 restart --name bunte-panther-bot",
     "resurect_pm2": "pm2 resurect",
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
